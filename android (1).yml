@@ -1,0 +1,67 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Prepare web files
+        run: mkdir -p www assets && cp index.html www/index.html && cp icon-only.png assets/icon-only.png
+      - run: npm install
+      - run: npx cap add android
+      - name: Add AdMob app id to manifest
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID || 'ca-app-pub-3370953741753340~1500762735' }}
+        run: sed -i "s#</application>#<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/></application>#" android/app/src/main/AndroidManifest.xml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate launcher icons
+        run: |
+          pip install pillow
+          python3 - <<'PYEOF2'
+          from PIL import Image, ImageDraw
+          import os
+          src = Image.open('icon-only.png').convert('RGB')
+          sym = src.crop((150, 130, 890, 620)).point(lambda v: 255 if v > 240 else v)
+          res = 'android/app/src/main/res'
+          def tile(size, frac, circle=False):
+              c = Image.new('RGB', (size, size), 'white')
+              w = int(size * frac)
+              h = int(w * sym.height / sym.width)
+              c.paste(sym.resize((w, h), Image.LANCZOS), ((size - w) // 2, (size - h) // 2))
+              if circle:
+                  m = Image.new('L', (size, size), 0)
+                  ImageDraw.Draw(m).ellipse((0, 0, size - 1, size - 1), fill=255)
+                  o = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+                  o.paste(c, (0, 0), m)
+                  return o
+              return c
+          for d, m in {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}.items():
+              f = res + '/mipmap-' + d
+              os.makedirs(f, exist_ok=True)
+              tile(int(48 * m), 0.80).save(f + '/ic_launcher.png')
+              tile(int(48 * m), 0.70, True).save(f + '/ic_launcher_round.png')
+              tile(int(108 * m), 0.56).save(f + '/ic_launcher_foreground.png')
+          os.makedirs(res + '/mipmap-anydpi-v26', exist_ok=True)
+          xml = '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
+          for n in ['ic_launcher', 'ic_launcher_round']:
+              open(res + '/mipmap-anydpi-v26/' + n + '.xml', 'w').write(xml)
+          open(res + '/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#FFFFFF</color></resources>')
+          PYEOF2
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worklio-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

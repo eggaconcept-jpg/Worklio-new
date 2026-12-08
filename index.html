@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Worklio</title>
+<meta name="claude:search" content="Worklio este o aplicație de task-uri pentru echipe, cu spații de lucru private accesibile prin link personalizat, fără cont. Poți crea task-uri zilnice, săptămânale sau repetitive, cu persoană, dată și reminder, în română, engleză, turcă și spaniolă. Seamănă cu Todoist sau Trello.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#6b7280;--pr:#5b4bff;--pr2:#00c2a8;--bd:#e5e7eb;--ok:#16a34a;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1117;--card:#181b24;--tx:#eef0f6;--mu:#9aa3b5;--bd:#2a2f3c}}
+:root[data-theme="dark"]{--bg:#0f1117;--card:#181b24;--tx:#eef0f6;--mu:#9aa3b5;--bd:#2a2f3c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header h1{font-size:20px;margin:0;flex:1}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;max-width:100%}
+button{cursor:pointer}button.p{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border:0;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.row>input{flex:1;min-width:120px}
+.tabs button{border-radius:20px;padding:6px 14px}.tabs .on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--bd)}.task:first-child{border-top:0}
+.task.d .t{text-decoration:line-through;color:var(--mu)}.meta{font-size:12px;color:var(--mu)}.late{color:var(--bad)}
+.x{margin-inline-start:auto;border:0;background:none;color:var(--mu)}
+.mu{color:var(--mu);font-size:13px}.link{color:var(--pr);cursor:pointer;text-decoration:underline}
+.task.od{background:#dc262614;border-inline-start:3px solid var(--bad);padding-inline-start:8px;border-radius:8px}.bd{display:inline-block;background:var(--bad);color:#fff;border-radius:6px;padding:0 6px;font-size:11px;margin-right:4px}.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pr),var(--pr2))}
+details{border-top:1px solid var(--bd);padding:8px 0}details:first-child{border-top:0}summary{cursor:pointer;padding:2px 0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:12px;border-radius:12px;display:none;z-index:9}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:8}.ov .card{max-width:520px;max-height:80vh;overflow:auto;margin:0}
+</style>
+</head>
+<body>
+<main id="app"></main><div id="toast"></div>
+<script>
+/* === CONFIG: lipește datele din Supabase (Project Settings > API) === */
+const SB_URL='https://rjmxzndmyqxftuwsslpv.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJqbXh6bmRteXF4ZnR1d3NzbHB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NjAyNjIsImV4cCI6MjExMjMzNjI2Mn0.gf2-MGJdvSXWUMUKEbmwH3MIlNHNGcg9uLlA7vGM320';
+const PUBLIC_URL='https://eggaconcept-jpg.github.io/Worklio/'; /* linkul public GitHub Pages, ex: https://eggaconcept-jpg.github.io/planly-app/ */
+const T={
+ro:{tag:'Lucrați împreună, fără cont',newWs:'Spațiu de lucru nou',wsName:'Numele echipei',slug:'Link personalizat',create:'Creează',mine:'Spațiile tale',open:'Deschide',back:'Înapoi',today:'Azi',week:'Săptămâna',all:'Toate',done:'Făcute',add:'Adaugă task',title:'Ce trebuie făcut?',who:'Persoană',date:'Data',time:'Ora',rep:'Repetare',r0:'O dată',r1:'Zilnic',r2:'Săptămânal',r3:'Lunar',rem:'Reminder',rm0:'Fără',share:'Partajează link',copied:'Link copiat',terms:'Termeni și condiții',priv:'Politica de confidențialitate',gdpr:'Acord GDPR',accept:'Accept și continui',name:'Numele tău',empty:'Niciun task aici',act:'Activitate',mem:'Membri',lawT:'Aplicația stochează doar datele introduse de tine (task-uri, nume afișat). Poți exporta sau șterge oricând datele. Nu vindem date și nu cerem cont. Aplicația afișează reclame (Google AdMob). Prin continuare accepți Termenii și Politica de confidențialitate (GDPR).',min:'min înainte',del:'Șterge tot',added:'a adăugat',finished:'a bifat',due:'Scadent',exp:'Exportă',imp:'Spațiu importat cu toate task-urile',bad:'Link sau cod invalid',join:'Intră',joinPh:'Lipește linkul sau codul primit',nosave:'Atenție: browserul blochează salvarea locală. Folosește Partajează link ca backup.',cp:'Copiază linkul de mai jos:',shAll:'Linkul conține toate task-urile din acest spațiu.'},
+en:{tag:'Work together, no account needed',newWs:'New workspace',wsName:'Team name',slug:'Custom link',create:'Create',mine:'Your workspaces',open:'Open',back:'Back',today:'Today',week:'This week',all:'All',done:'Done',add:'Add task',title:'What needs doing?',who:'Assignee',date:'Date',time:'Time',rep:'Repeat',r0:'Once',r1:'Daily',r2:'Weekly',r3:'Monthly',rem:'Reminder',rm0:'None',share:'Share link',copied:'Link copied',terms:'Terms & Conditions',priv:'Privacy Policy',gdpr:'GDPR consent',accept:'Accept and continue',name:'Your name',empty:'No tasks here',act:'Activity',mem:'Members',lawT:'The app only stores data you enter (tasks, display name). You can export or delete your data anytime. We do not sell data or require an account. The app shows ads (Google AdMob). By continuing you accept the Terms and Privacy Policy (GDPR).',min:'min before',del:'Delete all',added:'added',finished:'completed',due:'Due',exp:'Export',imp:'Workspace imported with all tasks',bad:'Invalid link or code',join:'Join',joinPh:'Paste the link or code you received',nosave:'Warning: your browser blocks local saving. Use Share link as a backup.',cp:'Copy the link below:',shAll:'The link contains all tasks of this workspace.'},
+tr:{tag:'Hesap olmadan birlikte çalışın',newWs:'Yeni çalışma alanı',wsName:'Takım adı',slug:'Özel bağlantı',create:'Oluştur',mine:'Çalışma alanların',open:'Aç',back:'Geri',today:'Bugün',week:'Bu hafta',all:'Tümü',done:'Biten',add:'Görev ekle',title:'Ne yapılacak?',who:'Kişi',date:'Tarih',time:'Saat',rep:'Tekrar',r0:'Bir kez',r1:'Günlük',r2:'Haftalık',r3:'Aylık',rem:'Hatırlatıcı',rm0:'Yok',share:'Bağlantıyı paylaş',copied:'Bağlantı kopyalandı',terms:'Şartlar ve Koşullar',priv:'Gizlilik Politikası',gdpr:'KVKK/GDPR onayı',accept:'Kabul et ve devam et',name:'Adın',empty:'Burada görev yok',act:'Etkinlik',mem:'Üyeler',lawT:'Uygulama yalnızca girdiğin verileri saklar (görevler, görünen ad). Verilerini istediğin zaman dışa aktarabilir veya silebilirsin. Veri satmayız, hesap istemeyiz. Uygulama reklam gösterir (Google AdMob). Devam ederek Şartlar’ı ve Gizlilik Politikası’nı (GDPR) kabul edersin.',min:'dk önce',del:'Tümünü sil',added:'ekledi',finished:'tamamladı',due:'Son tarih',exp:'Dışa aktar',imp:'Çalışma alanı tüm görevlerle içe aktarıldı',bad:'Geçersiz bağlantı veya kod',join:'Katıl',joinPh:'Aldığın bağlantıyı veya kodu yapıştır',nosave:'Uyarı: tarayıcı yerel kaydı engelliyor. Yedek olarak bağlantıyı paylaş.',cp:'Aşağıdaki bağlantıyı kopyala:',shAll:'Bağlantı bu alandaki tüm görevleri içerir.'},
+es:{tag:'Trabajen juntos, sin cuenta',newWs:'Nuevo espacio',wsName:'Nombre del equipo',slug:'Enlace personalizado',create:'Crear',mine:'Tus espacios',open:'Abrir',back:'Volver',today:'Hoy',week:'Semana',all:'Todas',done:'Hechas',add:'Añadir tarea',title:'¿Qué hay que hacer?',who:'Responsable',date:'Fecha',time:'Hora',rep:'Repetir',r0:'Una vez',r1:'Diario',r2:'Semanal',r3:'Mensual',rem:'Recordatorio',rm0:'Ninguno',share:'Compartir enlace',copied:'Enlace copiado',terms:'Términos y condiciones',priv:'Política de privacidad',gdpr:'Consentimiento RGPD',accept:'Acepto y continúo',name:'Tu nombre',empty:'No hay tareas',act:'Actividad',mem:'Miembros',lawT:'La app solo guarda los datos que introduces (tareas, nombre). Puedes exportarlos o borrarlos cuando quieras. No vendemos datos ni pedimos cuenta. La app muestra anuncios (Google AdMob). Al continuar aceptas los Términos y la Política de privacidad (RGPD).',min:'min antes',del:'Borrar todo',added:'añadió',finished:'completó',due:'Vence',exp:'Exportar',imp:'Espacio importado con todas las tareas',bad:'Enlace o código no válido',join:'Entrar',joinPh:'Pega el enlace o código recibido',nosave:'Aviso: el navegador bloquea el guardado local. Usa Compartir enlace como copia.',cp:'Copia el enlace de abajo:',shAll:'El enlace incluye todas las tareas de este espacio.'}};
+const X={ro:{sync:'Sincronizează',synced:'Sincronizat ✓',syncErr:'Eroare de sincronizare. Verifică internetul.',noCfg:'Sincronizarea nu e configurată (lipsesc SB_URL și SB_KEY).'},en:{sync:'Sync',synced:'Synced ✓',syncErr:'Sync error. Check your connection.',noCfg:'Sync is not configured (SB_URL and SB_KEY missing).'},tr:{sync:'Senkronize et',synced:'Senkronize ✓',syncErr:'Senkronizasyon hatası. Bağlantını kontrol et.',noCfg:'Senkronizasyon yapılandırılmadı (SB_URL ve SB_KEY eksik).'},es:{sync:'Sincronizar',synced:'Sincronizado ✓',syncErr:'Error de sincronización. Revisa tu conexión.',noCfg:'Sincronización no configurada (faltan SB_URL y SB_KEY).'}};
+for(const l in X)Object.assign(T[l],X[l]);
+const Y={ro:{hid:'Mai sunt {n} task-uri în alte filtre. Arată toate'},en:{hid:'{n} more tasks in other filters. Show all'},tr:{hid:'Başka filtrelerde {n} görev daha var. Tümünü göster'},es:{hid:'Hay {n} tareas más en otros filtros. Ver todas'}};
+for(const l in Y)Object.assign(T[l],Y[l]);
+const Z={ro:{agenda:'Program',late:'Întârziate',more7:'+7 zile'},en:{agenda:'Agenda',late:'Overdue',more7:'+7 days'},tr:{agenda:'Ajanda',late:'Geciken',more7:'+7 gün'},es:{agenda:'Agenda',late:'Atrasadas',more7:'+7 días'}};
+for(const l in Z)Object.assign(T[l],Z[l]);
+const Z2={ro:{od:'Întârziat',pri:'Prioritate',p1:'Scăzută',p2:'Normală',p3:'Mare',allw:'Toți',allp:'Toate prioritățile',q:'Caută…',note:'Notițe (opțional)',prog:'Progres azi',nod:'întârziate'},en:{od:'Overdue',pri:'Priority',p1:'Low',p2:'Normal',p3:'High',allw:'Everyone',allp:'All priorities',q:'Search…',note:'Notes (optional)',prog:'Today’s progress',nod:'overdue'},tr:{od:'Gecikti',pri:'Öncelik',p1:'Düşük',p2:'Normal',p3:'Yüksek',allw:'Herkes',allp:'Tüm öncelikler',q:'Ara…',note:'Not (isteğe bağlı)',prog:'Bugünkü ilerleme',nod:'geciken'},es:{od:'Atrasada',pri:'Prioridad',p1:'Baja',p2:'Normal',p3:'Alta',allw:'Todos',allp:'Todas las prioridades',q:'Buscar…',note:'Notas (opcional)',prog:'Progreso de hoy',nod:'atrasadas'}};
+for(const l in Z2)Object.assign(T[l],Z2[l]);
+const W={
+de:{tag:'Gemeinsam arbeiten, ohne Konto',newWs:'Neuer Arbeitsbereich',wsName:'Teamname',slug:'Eigener Link',create:'Erstellen',mine:'Deine Arbeitsbereiche',open:'Öffnen',today:'Heute',week:'Diese Woche',all:'Alle',done:'Erledigt',add:'Aufgabe hinzufügen',title:'Was ist zu tun?',who:'Person',date:'Datum',time:'Uhrzeit',rep:'Wiederholen',r0:'Einmalig',r1:'Täglich',r2:'Wöchentlich',r3:'Monatlich',rem:'Erinnerung',rm0:'Keine',share:'Link teilen',copied:'Link kopiert',terms:'Nutzungsbedingungen',priv:'Datenschutzerklärung',gdpr:'DSGVO-Einwilligung',accept:'Akzeptieren und weiter',name:'Dein Name',empty:'Keine Aufgaben',act:'Aktivität',mem:'Mitglieder',lawT:'Die App speichert nur Daten, die du eingibst (Aufgaben, Anzeigename). Du kannst sie jederzeit exportieren oder löschen. Wir verkaufen keine Daten und verlangen kein Konto. Die App zeigt Werbung (Google AdMob). Mit „Weiter“ akzeptierst du die Bedingungen und die Datenschutzerklärung (DSGVO).',min:'Min. vorher',added:'hat hinzugefügt',finished:'hat erledigt',exp:'Exportieren',join:'Beitreten',joinPh:'Link oder Code einfügen',sync:'Synchronisieren',synced:'Synchronisiert ✓',hid:'{n} weitere Aufgaben in anderen Filtern. Alle anzeigen',agenda:'Planer',late:'Überfällig',more7:'+7 Tage',od:'Überfällig',pri:'Priorität',p1:'Niedrig',p2:'Normal',p3:'Hoch',allw:'Alle',allp:'Alle Prioritäten',q:'Suchen…',note:'Notizen (optional)',prog:'Fortschritt heute',nod:'überfällig'},
+it:{tag:'Lavorate insieme, senza account',newWs:'Nuovo spazio di lavoro',wsName:'Nome del team',slug:'Link personalizzato',create:'Crea',mine:'I tuoi spazi',open:'Apri',today:'Oggi',week:'Settimana',all:'Tutte',done:'Fatte',add:'Aggiungi attività',title:'Cosa c’è da fare?',who:'Persona',date:'Data',time:'Ora',rep:'Ripeti',r0:'Una volta',r1:'Ogni giorno',r2:'Ogni settimana',r3:'Ogni mese',rem:'Promemoria',rm0:'Nessuno',share:'Condividi link',copied:'Link copiato',terms:'Termini e condizioni',priv:'Informativa sulla privacy',gdpr:'Consenso GDPR',accept:'Accetto e continuo',name:'Il tuo nome',empty:'Nessuna attività',act:'Attività recente',mem:'Membri',lawT:'L’app salva solo i dati che inserisci (attività, nome visualizzato). Puoi esportarli o cancellarli quando vuoi. Non vendiamo dati e non richiediamo un account. L’app mostra pubblicità (Google AdMob). Continuando accetti i Termini e l’Informativa sulla privacy (GDPR).',min:'min prima',added:'ha aggiunto',finished:'ha completato',exp:'Esporta',join:'Entra',joinPh:'Incolla il link o il codice',sync:'Sincronizza',synced:'Sincronizzato ✓',hid:'Altre {n} attività in altri filtri. Mostra tutte',agenda:'Agenda',late:'In ritardo',more7:'+7 giorni',od:'In ritardo',pri:'Priorità',p1:'Bassa',p2:'Normale',p3:'Alta',allw:'Tutti',allp:'Tutte le priorità',q:'Cerca…',note:'Note (facoltative)',prog:'Progresso di oggi',nod:'in ritardo'},
+fr:{tag:'Travaillez ensemble, sans compte',newWs:'Nouvel espace',wsName:'Nom de l’équipe',slug:'Lien personnalisé',create:'Créer',mine:'Vos espaces',open:'Ouvrir',today:'Aujourd’hui',week:'Semaine',all:'Toutes',done:'Terminées',add:'Ajouter une tâche',title:'Que faut-il faire ?',who:'Personne',date:'Date',time:'Heure',rep:'Répéter',r0:'Une fois',r1:'Tous les jours',r2:'Chaque semaine',r3:'Chaque mois',rem:'Rappel',rm0:'Aucun',share:'Partager le lien',copied:'Lien copié',terms:'Conditions générales',priv:'Politique de confidentialité',gdpr:'Consentement RGPD',accept:'Accepter et continuer',name:'Votre nom',empty:'Aucune tâche',act:'Activité',mem:'Membres',lawT:'L’application ne stocke que les données que vous saisissez (tâches, nom affiché). Vous pouvez les exporter ou les supprimer à tout moment. Nous ne vendons pas de données et n’exigeons pas de compte. L’application affiche de la publicité (Google AdMob). En continuant, vous acceptez les Conditions et la Politique de confidentialité (RGPD).',min:'min avant',added:'a ajouté',finished:'a terminé',exp:'Exporter',join:'Rejoindre',joinPh:'Collez le lien ou le code',sync:'Synchroniser',synced:'Synchronisé ✓',hid:'{n} autres tâches dans d’autres filtres. Tout afficher',agenda:'Agenda',late:'En retard',more7:'+7 jours',od:'En retard',pri:'Priorité',p1:'Basse',p2:'Normale',p3:'Haute',allw:'Tous',allp:'Toutes les priorités',q:'Rechercher…',note:'Notes (facultatif)',prog:'Progression du jour',nod:'en retard'},
+ar:{tag:'اعملوا معًا بدون حساب',newWs:'مساحة عمل جديدة',wsName:'اسم الفريق',slug:'رابط مخصص',create:'إنشاء',mine:'مساحاتك',open:'فتح',today:'اليوم',week:'هذا الأسبوع',all:'الكل',done:'المنجزة',add:'إضافة مهمة',title:'ما المطلوب إنجازه؟',who:'الشخص',date:'التاريخ',time:'الوقت',rep:'تكرار',r0:'مرة واحدة',r1:'يوميًا',r2:'أسبوعيًا',r3:'شهريًا',rem:'تذكير',rm0:'بدون',share:'مشاركة الرابط',copied:'تم نسخ الرابط',terms:'الشروط والأحكام',priv:'سياسة الخصوصية',gdpr:'الموافقة على GDPR',accept:'أوافق وأتابع',name:'اسمك',empty:'لا توجد مهام',act:'النشاط',mem:'الأعضاء',lawT:'يحفظ التطبيق فقط البيانات التي تدخلها (المهام والاسم المعروض). يمكنك تصديرها أو حذفها في أي وقت. لا نبيع البيانات ولا نطلب حسابًا. يعرض التطبيق إعلانات (Google AdMob). بالمتابعة فإنك توافق على الشروط وسياسة الخصوصية (GDPR).',min:'دقيقة قبل',added:'أضاف',finished:'أنجز',exp:'تصدير',join:'انضمام',joinPh:'الصق الرابط أو الرمز',sync:'مزامنة',synced:'تمت المزامنة ✓',hid:'{n} مهام أخرى في فلاتر أخرى. عرض الكل',agenda:'الجدول',late:'متأخرة',more7:'+7 أيام',od:'متأخرة',pri:'الأولوية',p1:'منخفضة',p2:'عادية',p3:'عالية',allw:'الجميع',allp:'كل الأولويات',q:'بحث…',note:'ملاحظات (اختياري)',prog:'تقدّم اليوم',nod:'متأخرة'},
+pt:{tag:'Trabalhem juntos, sem conta',newWs:'Novo espaço de trabalho',wsName:'Nome da equipa',slug:'Link personalizado',create:'Criar',mine:'Os teus espaços',open:'Abrir',today:'Hoje',week:'Semana',all:'Todas',done:'Concluídas',add:'Adicionar tarefa',title:'O que há para fazer?',who:'Pessoa',date:'Data',time:'Hora',rep:'Repetir',r0:'Uma vez',r1:'Diariamente',r2:'Semanalmente',r3:'Mensalmente',rem:'Lembrete',rm0:'Nenhum',share:'Partilhar link',copied:'Link copiado',terms:'Termos e condições',priv:'Política de privacidade',gdpr:'Consentimento RGPD',accept:'Aceito e continuo',name:'O teu nome',empty:'Sem tarefas',act:'Atividade',mem:'Membros',lawT:'A app guarda apenas os dados que introduzes (tarefas, nome apresentado). Podes exportá-los ou apagá-los quando quiseres. Não vendemos dados nem exigimos conta. A app mostra publicidade (Google AdMob). Ao continuar aceitas os Termos e a Política de privacidade (RGPD).',min:'min antes',added:'adicionou',finished:'concluiu',exp:'Exportar',join:'Entrar',joinPh:'Cola o link ou o código',sync:'Sincronizar',synced:'Sincronizado ✓',hid:'Mais {n} tarefas noutros filtros. Mostrar todas',agenda:'Agenda',late:'Atrasadas',more7:'+7 dias',od:'Atrasada',pri:'Prioridade',p1:'Baixa',p2:'Normal',p3:'Alta',allw:'Todos',allp:'Todas as prioridades',q:'Pesquisar…',note:'Notas (opcional)',prog:'Progresso de hoje',nod:'atrasadas'},
+ru:{tag:'Работайте вместе, без аккаунта',newWs:'Новое рабочее пространство',wsName:'Название команды',slug:'Своя ссылка',create:'Создать',mine:'Ваши пространства',open:'Открыть',today:'Сегодня',week:'Неделя',all:'Все',done:'Готово',add:'Добавить задачу',title:'Что нужно сделать?',who:'Исполнитель',date:'Дата',time:'Время',rep:'Повтор',r0:'Один раз',r1:'Ежедневно',r2:'Еженедельно',r3:'Ежемесячно',rem:'Напоминание',rm0:'Нет',share:'Поделиться ссылкой',copied:'Ссылка скопирована',terms:'Условия использования',priv:'Политика конфиденциальности',gdpr:'Согласие GDPR',accept:'Принимаю и продолжаю',name:'Ваше имя',empty:'Задач нет',act:'Активность',mem:'Участники',lawT:'Приложение хранит только данные, которые вы вводите (задачи, отображаемое имя). Вы можете экспортировать или удалить их в любой момент. Мы не продаём данные и не требуем аккаунт. В приложении показывается реклама (Google AdMob). Продолжая, вы принимаете Условия и Политику конфиденциальности (GDPR).',min:'мин до',added:'добавил(а)',finished:'выполнил(а)',exp:'Экспорт',join:'Войти',joinPh:'Вставьте ссылку или код',sync:'Синхронизировать',synced:'Синхронизировано ✓',hid:'Ещё {n} задач в других фильтрах. Показать все',agenda:'План',late:'Просрочено',more7:'+7 дней',od:'Просрочено',pri:'Приоритет',p1:'Низкий',p2:'Обычный',p3:'Высокий',allw:'Все',allp:'Все приоритеты',q:'Поиск…',note:'Заметки (необязательно)',prog:'Прогресс сегодня',nod:'просрочено'},
+pl:{tag:'Pracujcie razem, bez konta',newWs:'Nowa przestrzeń robocza',wsName:'Nazwa zespołu',slug:'Własny link',create:'Utwórz',mine:'Twoje przestrzenie',open:'Otwórz',today:'Dziś',week:'Tydzień',all:'Wszystkie',done:'Gotowe',add:'Dodaj zadanie',title:'Co trzeba zrobić?',who:'Osoba',date:'Data',time:'Godzina',rep:'Powtarzaj',r0:'Jednorazowo',r1:'Codziennie',r2:'Co tydzień',r3:'Co miesiąc',rem:'Przypomnienie',rm0:'Brak',share:'Udostępnij link',copied:'Link skopiowany',terms:'Regulamin',priv:'Polityka prywatności',gdpr:'Zgoda RODO',accept:'Akceptuję i kontynuuję',name:'Twoje imię',empty:'Brak zadań',act:'Aktywność',mem:'Członkowie',lawT:'Aplikacja przechowuje tylko dane, które wpisujesz (zadania, wyświetlana nazwa). Możesz je w każdej chwili wyeksportować lub usunąć. Nie sprzedajemy danych i nie wymagamy konta. Aplikacja wyświetla reklamy (Google AdMob). Kontynuując, akceptujesz Regulamin i Politykę prywatności (RODO).',min:'min przed',added:'dodał(a)',finished:'ukończył(a)',exp:'Eksportuj',join:'Dołącz',joinPh:'Wklej link lub kod',sync:'Synchronizuj',synced:'Zsynchronizowano ✓',hid:'Jeszcze {n} zadań w innych filtrach. Pokaż wszystkie',agenda:'Plan',late:'Zaległe',more7:'+7 dni',od:'Zaległe',pri:'Priorytet',p1:'Niski',p2:'Normalny',p3:'Wysoki',allw:'Wszyscy',allp:'Wszystkie priorytety',q:'Szukaj…',note:'Notatki (opcjonalnie)',prog:'Postęp dziś',nod:'zaległe'}};
+for(const l in W)T[l]=W[l];
+const LN={ro:'Română',en:'English',de:'Deutsch',it:'Italiano',fr:'Français',es:'Español',pt:'Português',tr:'Türkçe',ru:'Русский',pl:'Polski',ar:'العربية'};
+let S={lang:(navigator.language||'en').slice(0,2),consent:0,name:'',ws:{}},tab='agenda',span=14,F={q:'',who:'',pr:''},cur='';
+try{let j='';try{j=localStorage.getItem('wk')||''}catch(e){}if(!j&&window.name.indexOf('wk:')==0)j=window.name.slice(3);if(j)Object.assign(S,JSON.parse(j))}catch(e){}
+if(!T[S.lang])S.lang='en';
+const t=k=>T[S.lang][k]||T.en[k]||k,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let warned=0;const save=()=>{const j=JSON.stringify(S);let ok=1;try{localStorage.setItem('wk',j)}catch(e){ok=0}try{window.name='wk:'+j}catch(e){}if(!ok&&!warned){warned=1;toast(t('nosave'))}if(!syncing&&SB_URL&&cur&&S.ws[cur]){clearTimeout(st);st=setTimeout(()=>doSync(false),1200)}};
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),uid=()=>Math.random().toString(36).slice(2,9);
+const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',3500)};
+const logo='<img src="data:image/webp;base64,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" width="40" height="40" alt="Worklio" style="border-radius:10px">';
+const langSel=()=>'<select data-a="lang">'+Object.keys(LN).map(l=>`<option value="${l}"${l==S.lang?' selected':''}>${LN[l]}</option>`).join('')+'</select>';
+async function pack(w){const j=JSON.stringify({k:cur,w});let b;try{const cs=new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'));b=new Uint8Array(await new Response(cs).arrayBuffer());let s='';b.forEach(c=>s+=String.fromCharCode(c));return 'z'+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return 'p'+btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}}
+async function unpack(c){const m=c[0];c=c.slice(1).replace(/-/g,'+').replace(/_/g,'/');const s=atob(c);if(m=='p')return JSON.parse(decodeURIComponent(escape(s)));const b=Uint8Array.from(s,x=>x.charCodeAt(0));const ds=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}
+function merge(k,w){const m=S.ws[k]||(S.ws[k]={name:w.name,tasks:[],log:[]});w.tasks.forEach(x=>{const o=m.tasks.find(y=>y.id==x.id);if(!o)m.tasks.push(x);else if((x.u||0)>(o.u||0))Object.assign(o,x)});m.log=[...new Set([...m.log,...w.log])].slice(-60)}
+async function imp(c){try{const i=c.indexOf('#s-');c=(i>=0?c.slice(i+3):c.replace(/^#?s-/,'')).trim();const d=await unpack(c);merge(d.k,d.w);save();history.replaceState(null,'','#'+d.k);cur=d.k;toast(t('imp'));render()}catch(e){toast(t('bad'));history.replaceState(null,'','#');cur='';render()}}
+let syncing=0,st;
+async function rpc(f,b){const r=await fetch(SB_URL+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw 0;return r.status==204?null:r.json()}
+const sig=w=>(w.name+'|'+w.tasks.map(x=>x.id+':'+x.u+(x.del?'d':'')).sort().join(',')).split('').reduce((a,c)=>(a*31+c.charCodeAt(0))|0,0);
+async function doSync(manual,pull){
+ if(!SB_URL||!SB_KEY){if(manual)toast(t('noCfg'));return}
+ if(syncing||!cur)return;
+ if(!manual&&!pull&&!(S.ws[cur]&&S.ws[cur].sh))return;
+ if(!manual&&document.visibilityState=='hidden')return;
+ syncing=1;
+ try{const k=cur,v=Number(await rpc('ver_ws',{p_slug:k}))||0;
+  if(pull&&!v&&!S.ws[k]){toast(t('bad'));syncing=0;return}
+  const w0=S.ws[k];
+  if(v&&v!==((w0&&w0.sv)||0)){const rd=await rpc('get_ws',{p_slug:k});if(rd)merge(k,rd)}
+  const w=S.ws[k];
+  if(w){w.sh=1;let ch=0;if(v&&v!==(w.sv||0)){w.sv=v;ch=1}
+   const s=sig(w);if(s!==w.lh){const nv=await rpc('put_ws',{p_slug:k,p_data:{name:w.name,tasks:w.tasks,log:w.log}});w.lh=s;w.sv=Number(nv)||w.sv;ch=1}
+   save();if(manual)toast(t('synced'));if(ch&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()}
+ }catch(e){if(manual)toast(t('syncErr'))}
+ syncing=0}
+async function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.indexOf('s-')==0){await imp(h);return}cur=h;if(h&&!S.ws[h]&&SB_URL)await doSync(false,true);render();if(S.ws[cur])doSync(false)}
+function copyBox(u){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="card"><p>'+t('cp')+'</p><textarea readonly rows="6" style="width:100%"></textarea><button data-a="close">OK</button></div>';o.querySelector('textarea').value=u;document.body.appendChild(o)}
+function copy(u){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(t('copied')+' · '+t('shAll')),()=>copyBox(u))}
+function occ(x,ds){if(x.del||ds<x.date)return false;if(x.rep=='0')return ds==x.date;const a=new Date(x.date+'T12:00'),b=new Date(ds+'T12:00'),n=Math.round((b-a)/864e5);return x.rep=='1'||(x.rep=='2'&&n%7==0)||(x.rep=='3'&&a.getDate()==b.getDate())}
+function isDone(x,ds){return x.rep=='0'?!!x.done:!!(x.dd&&x.dd[ds])}
+function nowS(){const d=new Date();return iso(d)+' '+d.toTimeString().slice(0,5)}
+function isOd(x,ds){return !isDone(x,ds)&&(ds+' '+(x.time||'23:59'))<nowS()}
+function pass(x){return(!F.q||(x.title+' '+(x.no||'')+' '+(x.who||'')).toLowerCase().includes(F.q.toLowerCase()))&&(!F.who||x.who==F.who)&&(!F.pr||(x.pr||'2')==F.pr)}
+function rowH(x,ds,sd){const dn=isDone(x,ds),od=isOd(x,x.rep=='0'?x.date:ds),pc=['','#16a34a','#f59e0b','#dc2626'][+(x.pr||2)];return `<div class="task${dn?' d':''}${od?' od':''}"><input type="checkbox" data-a="tog" data-i="${x.id}" data-d="${ds}"${dn?' checked':''}><div><div class="t"><span style="color:${pc}">●</span> ${esc(x.title)}</div><div class="meta">${od?'<span class="bd">⚠ '+t('od')+'</span>':''}${x.time?'⏰ '+esc(x.time)+' · ':''}${x.who?'👤 '+esc(x.who)+' · ':''}${sd?esc(x.date)+' · ':''}${x.rep!='0'?'🔁 '+t('r'+x.rep):''}${x.rem!='0'?' · 🔔 '+x.rem+' '+t('min'):''}</div>${x.no?'<div class="meta">📝 '+esc(x.no)+'</div>':''}</div><button class="x" data-a="del" data-i="${x.id}">✕</button></div>`}
+function agenda(w,td){let o='';const late=w.tasks.filter(x=>!x.del&&pass(x)&&x.rep=='0'&&!x.done&&x.date<td);
+if(late.length)o+=`<details open><summary><b class="late">${t('late')}</b> <span class="mu">${late.length}</span></summary>${late.map(x=>rowH(x,td,1)).join('')}</details>`;
+for(let i=0;i<span;i++){const ds=addDays(td,i),it=w.tasks.filter(x=>occ(x,ds)&&pass(x)).sort((a,b)=>(a.time||'').localeCompare(b.time||'')),dn=it.filter(x=>isDone(x,ds)).length,lb=new Date(ds+'T12:00').toLocaleDateString(S.lang,{weekday:'long',day:'numeric',month:'long'});
+o+=`<details${i==0||it.length?' open':''}><summary><b>${i==0?t('today')+' · ':''}${esc(lb)}</b> <span class="mu">${dn}/${it.length}</span></summary>${it.map(x=>rowH(x,ds,0)).join('')||`<div class="mu" style="padding:6px 0">${t('empty')}</div>`}</details>`}
+return o+`<button data-a="more">${t('more7')}</button>`}
+function addDays(ds,n){const d=new Date(ds+'T12:00');d.setDate(d.getDate()+n);return iso(d)}
+function render(){
+ document.documentElement.dir=S.lang=='ar'?'rtl':'ltr';document.documentElement.lang=S.lang;
+ if(!S.consent)return legal(true);
+ const w=S.ws[cur];
+ $('#app').innerHTML=w?wsView(w):home();
+}
+function home(){
+ const list=Object.entries(S.ws).map(([k,w])=>`<div class="row"><b style="flex:1">${esc(w.name)}</b><span class="mu">#${esc(k)}</span><button data-a="open" data-k="${esc(k)}">${t('open')}</button></div>`).join('');
+ return `<header>${logo}<div style="flex:1"><h1>Worklio</h1><div class="mu">${t('tag')}</div></div>${langSel()}</header>
+ <div class="card"><h3 style="margin:0 0 10px">${t('newWs')}</h3>
+ <div class="row"><input id="wn" placeholder="${t('wsName')}"></div>
+ <div class="row"><input id="ws" placeholder="${t('slug')}: echipa-mea" maxlength="30"><button class="p" data-a="create">${t('create')}</button></div>
+ <div class="row"><input id="me" placeholder="${t('name')}" value="${esc(S.name)}"></div></div>
+ <div class="card"><div class="row"><input id="im" placeholder="${t('joinPh')}"><button class="p" data-a="imp">${t('join')}</button></div></div>
+ ${list?`<div class="card"><h3 style="margin:0 0 8px">${t('mine')}</h3>${list}</div>`:''}
+ <p class="mu"><span class="link" data-a="law">${t('terms')}</span> · <span class="link" data-a="law">${t('priv')}</span> · <span class="link" data-a="law">${t('gdpr')}</span></p>`;
+}
+function wsView(w){
+ const td=iso(new Date()),we=addDays(td,7);
+ let ts=w.tasks.filter(x=>!x.del&&pass(x)&&(tab=='done'?x.done:!x.done&&(tab=='all'||(tab=='today'?x.date<=td:x.date<=we))));
+ const hid=w.tasks.filter(x=>!x.del&&pass(x)).length-ts.length;
+ const tdI=w.tasks.filter(x=>occ(x,td)),tdD=tdI.filter(x=>isDone(x,td)).length;let odc=0;w.tasks.forEach(x=>{if(x.del)return;if(x.rep=='0'){if(isOd(x,x.date))odc++}else if(occ(x,td)&&isOd(x,td))odc++});
+ ts.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+ const mem=[...new Set([S.name,...w.tasks.map(x=>x.who)].filter(Boolean))];
+ const rows=tab=='agenda'?agenda(w,td):(ts.map(x=>rowH(x,td,1)).join('')||`<div class="mu">${t('empty')}</div>`);
+ return `<header><button data-a="home">←</button><div style="flex:1"><h1>${esc(w.name)}</h1><div class="mu">👥 ${t('mem')}: ${mem.map(esc).join(', ')||'—'}</div></div>${langSel()}</header>
+ <div class="row"><button class="p" data-a="share">🔗 ${t('share')}</button><button data-a="sync">🔄 ${t('sync')}</button><button data-a="exp">${t('exp')}</button></div>
+ <div class="card"><div class="row" style="margin-bottom:6px"><b style="flex:1">${t('prog')}: ${tdD}/${tdI.length}</b>${odc?`<span class="bd">⚠ ${odc} ${t('nod')}</span>`:''}</div><div class="bar"><i style="width:${tdI.length?tdD*100/tdI.length:0}%"></i></div></div>
+ <div class="card"><div class="row"><input id="ti" placeholder="${t('title')}"></div>
+ <div class="row"><input id="wh" placeholder="${t('who')}" value="${esc(S.name)}"><input id="da" type="date" value="${td}"><label class="mu">${t('time')} <input id="tm" type="time"></label></div>
+ <div class="row"><input id="no" placeholder="${t('note')}"><select id="pp"><option value="1">${t('pri')}: ${t('p1')}</option><option value="2" selected>${t('pri')}: ${t('p2')}</option><option value="3">${t('pri')}: ${t('p3')}</option></select></div>
+ <div class="row"><select id="rp"><option value="0">${t('rep')}: ${t('r0')}</option><option value="1">${t('r1')}</option><option value="2">${t('r2')}</option><option value="3">${t('r3')}</option></select>
+ <select id="rm"><option value="0">${t('rem')}: ${t('rm0')}</option><option>5</option><option>15</option><option>60</option></select><button class="p" data-a="add">${t('add')}</button></div></div>
+ <div class="row"><input id="fq" type="search" placeholder="${t('q')}" value="${esc(F.q)}"><select data-a="fw"><option value="">${t('allw')}</option>${mem.map(m=>`<option value="${esc(m)}"${F.who==m?' selected':''}>${esc(m)}</option>`).join('')}</select><select data-a="fp"><option value="">${t('allp')}</option>${[1,2,3].map(i=>`<option value="${i}"${F.pr==i?' selected':''}>${t('p'+i)}</option>`).join('')}</select></div>
+ <div class="tabs row">${['agenda','today','week','all','done'].map(k=>`<button data-a="tab" data-k="${k}" class="${tab==k?'on':''}">${t(k)}</button>`).join('')}</div>
+ ${hid>0&&tab!='all'&&tab!='agenda'?`<p class="mu link" data-a="tab" data-k="all">${t('hid').replace('{n}',hid)}</p>`:''}<div class="card">${rows}</div>
+ <div class="card"><b>${t('act')}</b>${w.log.slice(-6).reverse().map(l=>`<div class="meta">${esc(l)}</div>`).join('')}</div>`;
+}
+function legal(first){
+ const o=document.createElement('div');o.className='ov';
+ o.innerHTML=`<div class="card"><div class="row">${logo}<h3 style="margin:0">Worklio</h3></div><h4>${t('terms')} · ${t('priv')} · ${t('gdpr')}</h4><p>${t(('lawT'))}</p>${first?`<div class="row">${langSel()}</div><button class="p" data-a="acc" style="width:100%">${t('accept')}</button>`:`<button data-a="close">OK</button>`}</div>`;
+ document.body.appendChild(o);
+}
+function shareLink(){return (PUBLIC_URL||location.href.split('#')[0])+'#'+cur}
+document.addEventListener('change',e=>{if(e.target.dataset.a=='lang'){S.lang=e.target.value;save();document.querySelectorAll('.ov').forEach(x=>x.remove());render();if(!S.consent)legal(true)}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,w=S.ws[cur];
+ if(a=='acc'){S.consent=1;save();document.querySelectorAll('.ov').forEach(x=>x.remove());route()}
+ else if(a=='close')document.querySelectorAll('.ov').forEach(x=>x.remove());
+ else if(a=='law')legal(false);
+ else if(a=='home'){location.hash='';}
+ else if(a=='open'){location.hash=b.dataset.k}
+ else if(a=='tab'){tab=b.dataset.k;render()}
+ else if(a=='create'){
+  S.name=$('#me').value.trim()||S.name;const n=$('#wn').value.trim();if(!n)return;
+  let k=($('#ws').value||n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||uid();
+  k+='-'+uid().slice(0,6);S.ws[k]={name:n,tasks:[],log:[]};save();location.hash=k}
+ else if(a=='add'){
+  const ti=$('#ti').value.trim();if(!ti)return;const who=$('#wh').value.trim();if(who)S.name=who;
+  w.tasks.push({id:uid(),title:ti,who,date:$('#da').value||iso(new Date()),time:$('#tm').value,rep:$('#rp').value,rem:$('#rm').value,done:0,n:0,pr:$('#pp').value,no:$('#no').value.trim(),u:Date.now()});
+  w.log.push(`${who||'?'} ${t('added')}: ${ti}`);tab=($('#da').value>addDays(iso(new Date()),span-1))?'all':'agenda';save();render();askNotif()}
+ else if(a=='tog'){const x=w.tasks.find(y=>y.id==b.dataset.i);
+  x.u=Date.now();const dd=b.dataset.d;if(x.rep!='0'&&dd){x.dd=x.dd||{};x.dd[dd]=x.dd[dd]?0:1}else x.done=x.done?0:1;
+  w.log.push(`${S.name||'?'} ${t('finished')}: ${x.title}`);save();render()}
+ else if(a=='del'){const z=w.tasks.find(y=>y.id==b.dataset.i);z.del=1;z.u=Date.now();save();render()}
+ else if(a=='share'){if(SB_URL){w.sh=1;save();doSync(false).then(()=>copy(shareLink()))}else pack(w).then(c=>copy(shareLink().split('#')[0]+'#s-'+c))}
+ else if(a=='sync'){doSync(true)}
+ else if(a=='more'){span+=7;render()}
+ else if(a=='imp'){imp($('#im').value)}
+ else if(a=='exp'){const j=JSON.stringify(w,null,1);try{navigator.clipboard.writeText(j);toast(t('copied'))}catch(x){toast('—')}}
+});
+document.addEventListener('change',e=>{const a=e.target.dataset.a;if(a=='fw'||a=='fp'){F[a=='fw'?'who':'pr']=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id=='fq'){F.q=e.target.value;render();const i=$('#fq');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l)}catch(x){}}}});
+function askNotif(){try{if('Notification' in window&&Notification.permission=='default')Notification.requestPermission()}catch(e){}}
+setInterval(()=>{const now=Date.now();let ch=0;
+ Object.values(S.ws).forEach(w=>w.tasks.forEach(x=>{
+  const d0=iso(new Date());if(x.del||!x.time||x.rem=='0'||x.rn==d0||!occ(x,d0)||isDone(x,d0))return;
+  const at=new Date(d0+'T'+x.time).getTime()-(+x.rem)*60000;
+  if(now>=at){x.rn=d0;ch=1;const m='⏰ '+x.title+(x.who?' – '+x.who:'');toast(m);
+   try{if(Notification.permission=='granted')new Notification('Worklio',{body:m})}catch(e){}}}));
+ if(ch)save()},30000);
+setInterval(()=>{if(S.ws[cur])doSync(false)},30000);
+document.addEventListener('visibilitychange',()=>{if(S.ws[cur])doSync(false)});
+const ADMOB_BANNER='ca-app-pub-3370953741753340/4200299452';
+(async()=>{try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob;if(!A||!Capacitor.isNativePlatform())return;
+try{const i=await A.requestConsentInfo();if(i.isConsentFormAvailable&&i.status=='REQUIRED')await A.showConsentForm()}catch(e){}
+await A.initialize({});await A.showBanner({adId:ADMOB_BANNER,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0});document.body.style.paddingBottom='64px'}catch(e){}})();
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
